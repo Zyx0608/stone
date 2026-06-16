@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>石眼｜四次透视，看穿一块石头</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#04100c;--ink:#071b14;--panel:rgba(10,40,30,.86);--panel2:rgba(255,255,255,.055);
+  --gold:#f1cd74;--jade:#4ee0a4;--jade2:#0d6f50;--red:#ff6e6e;--text:#f8f0d8;--muted:#c9bea1;
+  --line:rgba(241,205,116,.25);--shadow:0 18px 55px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--text);
+background:radial-gradient(circle at 10% 8%,rgba(78,224,164,.18),transparent 26%),radial-gradient(circle at 85% 0,rgba(241,205,116,.14),transparent 30%),linear-gradient(145deg,#020806,#062318 46%,#020403)}
+header{position:sticky;top:0;z-index:20;padding:12px 16px;background:linear-gradient(90deg,rgba(2,10,7,.95),rgba(8,38,28,.92));border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.top{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;color:var(--gold);letter-spacing:3px;font-size:26px}.sub{font-size:13px;color:var(--muted);letter-spacing:0}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px 14px 70px}
+.layout{display:grid;grid-template-columns:1.35fr .9fr .75fr;gap:14px}
+@media(max-width:1060px){.layout{grid-template-columns:1fr}.stall{height:520px}}
+.panel,.hero{border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025)),var(--panel);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.hero{margin-bottom:14px}.hero h2,.panel h2{margin:0 0 10px;color:#ffe198}.hero p,.panel p{color:var(--muted);line-height:1.7;margin:8px 0}
+button{border:1px solid rgba(241,205,116,.42);border-radius:12px;padding:9px 12px;color:var(--text);background:linear-gradient(180deg,rgba(21,101,72,.95),rgba(7,48,35,.95));cursor:pointer;transition:.18s;touch-action:manipulation}
+button:hover{transform:translateY(-1px);box-shadow:0 0 18px rgba(78,224,164,.18)}button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+button.gold{background:linear-gradient(180deg,#c9a04b,#6f5018)}button.red{background:linear-gradient(180deg,#8f3d3d,#4a1b1b)}button.ghost{background:rgba(255,255,255,.06)}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stall{position:relative;height:640px;overflow:hidden;background:radial-gradient(circle at 50% 40%,rgba(117,73,32,.52),rgba(45,25,13,.82) 62%,rgba(12,7,5,.96));border-radius:18px;border:1px solid rgba(241,205,116,.25)}
+.stall:before{content:"原石摊";position:absolute;left:14px;top:12px;color:rgba(255,225,152,.35);font-size:30px;font-weight:800;letter-spacing:8px}
+.stone-dot{position:absolute;border-radius:48% 52% 45% 55%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;border:2px solid rgba(0,0,0,.35);box-shadow:inset 0 10px 18px rgba(255,255,255,.12),inset 0 -10px 16px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.32);transition:.15s}
+.stone-dot:hover{transform:scale(1.07) rotate(-2deg)!important;z-index:9}.stone-dot.sel{outline:3px solid var(--gold);box-shadow:0 0 22px rgba(241,205,116,.45)}
+.tag{display:inline-block;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);border-radius:999px;padding:4px 8px;font-size:12px;color:#d8f7e7;margin:2px 3px 4px 0}
+.candidate{border:1px solid rgba(241,205,116,.22);background:rgba(255,255,255,.045);border-radius:16px;padding:12px;margin-bottom:10px}
+.candidate h3{margin:0 0 8px;color:#ffe198}.small{font-size:13px;color:var(--muted);line-height:1.6}
+.canvas-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+canvas{background:rgba(0,0,0,.25);border:1px solid rgba(241,205,116,.25);border-radius:14px;max-width:100%;touch-action:none}
+.scanbar{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}.seg{width:24px;height:20px;border-radius:5px;border:1px solid rgba(255,255,255,.18)}
+.log{max-height:300px;overflow:auto}.scanitem{border-bottom:1px dashed rgba(255,255,255,.12);padding:9px 0}.hidden{display:none!important}
+.guide table{width:100%;border-collapse:collapse;font-size:13px}.guide th,.guide td{border:1px solid rgba(241,205,116,.18);padding:6px;text-align:left}.guide th{color:#ffe198;background:rgba(255,255,255,.05)}
+.gridReveal{display:grid;grid-template-columns:repeat(24,10px);gap:1px;margin:8px 0;overflow:auto}.cell{width:10px;height:10px;border-radius:2px}
+.result-card{border:1px solid rgba(241,205,116,.25);background:rgba(255,255,255,.05);border-radius:16px;padding:12px;margin:10px 0}.best{border-color:rgba(241,205,116,.8);box-shadow:0 0 20px rgba(241,205,116,.16)}
+</style>
+<link rel="stylesheet" href="/Static/css/Global.css"/><link rel="stylesheet" href="/Web/css/Global.css"/><link rel="stylesheet" href="/Web/css/SoruxGPT.css"/></head>
+<body>
+<header>
+  <div class="top">
+    <h1>石眼 <span class="sub">四次透视，看穿一块石头</span></h1>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<main>
+<section id="intro" class="hero">
+  <h2>玩法</h2>
+  <p>摊位上随机摆着一堆原石。先选 3 块，再用总共 4 次 X 射线扫描。你可以旋转石头、拖动扫描线，系统只会显示这条线穿过的内部情况。最后只能购买 1 块，目标是利润最高。</p>
+  <div class="buttons">
+    <button class="gold" onclick="newGame()">开始新一局</button>
+  </div>
+</section>
+
+<div class="layout">
+  <section class="panel">
+    <h2>左侧：杂乱原石摊</h2>
+    <div class="stall" id="stall"></div>
+    <div class="buttons">
+      <button class="ghost" onclick="newGame()">重开摊位</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>中间：候选与 X 射线</h2>
+    <p id="phaseText">请先从摊位选择 3 块原石。</p>
+    <div id="candidates"></div>
+    <div id="scanner" class="hidden">
+      <h3 style="color:#ffe198">扫描台</h3>
+      <p class="small">选择一块候选石，点击“放上扫描台”。在扫描图上拖动起点和终点，松开后得到一条线的内部情况。</p>
+      <div class="canvas-wrap">
+        <canvas id="scanCanvas" width="300" height="300"></canvas>
+      </div>
+      <div class="buttons">
+        <button onclick="rotateActive()">旋转 90°</button>
+        <button class="gold" id="scanBtn" onclick="useScan()">使用 X 射线</button>
+        <button class="red" onclick="finalBuy()" id="buyBtn">选择当前石头购买并切开</button>
+      </div>
+      <div id="lastScan"></div>
+    </div>
+  </section>
+
+  <aside class="panel guide">
+    <h2>右侧：场口概率指南</h2>
+    <table>
+      <thead><tr><th>场口</th><th>特点</th><th>冰/玻/绿</th><th>裂</th></tr></thead>
+      <tbody id="guideRows"></tbody>
+    </table>
+    <h2 style="margin-top:16px">扫描记录</h2>
+    <div class="log" id="scanLog"></div>
+  </aside>
+</div>
+
+<section id="result" class="panel hidden" style="margin-top:14px">
+  <h2>切开结果</h2>
+  <div id="resultText"></div>
+  <div class="buttons">
+    <button class="gold" onclick="newGame()">下一局</button>
+  </div>
+</section>
+</main>
+
+<script>
+const N=24, CELL=11, CAN=300;
+const TYPES={
+  empty:{name:"空",v:0,c:"#6b6f6b"},
+  common:{name:"普通玉",v:1,c:"#e9eee8"},
+  waxy:{name:"糯种",v:2,c:"#a9eadb"},
+  ice:{name:"冰种",v:5,c:"#89d9ff"},
+  glass:{name:"玻璃种",v:10,c:"#54bfff"},
+  king:{name:"帝王绿",v:50,c:"#20d85c"},
+  cotton:{name:"棉",v:-.25,c:"#ffffff"},
+  impurity:{name:"杂质",v:-.45,c:"#151515"},
+  crack:{name:"裂",v:-.65,c:"#ff4e4e"}
+};
+const fields=[
+ {name:"莫西沙",ice:.22,glass:.06,king:.01,crack:.15,desc:"冰种概率高，裂少",risk:1},
+ {name:"木那",ice:.16,glass:.04,king:.012,crack:.20,desc:"棉多，色带明显",risk:1.1},
+ {name:"会卡",ice:.13,glass:.035,king:.009,crack:.36,desc:"裂多，高风险",risk:1.45},
+ {name:"后江",ice:.15,glass:.045,king:.018,crack:.22,desc:"体积小，容易出色",risk:1.1},
+ {name:"莫湾基",ice:.18,glass:.07,king:.018,crack:.28,desc:"波动极大",risk:1.6},
+ {name:"黑乌砂",ice:.19,glass:.08,king:.022,crack:.32,desc:"高风险高收益",risk:1.75}
+];
+let game, dragging=false, startPt=null, endPt=null, activeId=null;
+
+function yuan(n){return "￥"+Math.round(n).toLocaleString("zh-CN")}
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function rand(a,b){return Math.random()*(b-a)+a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function newGame(){
+ game={round:(game?.round||0)+1,gold:100000,totalProfit:0,bestProfit:+(localStorage.bestProfit||0),stones:[],selected:[],scans:4,logs:[],phase:"pick",active:null,revealed:false};
+ for(let i=0;i<rnd(24,36);i++) game.stones.push(genStone(i));
+ activeId=null;document.getElementById("result").classList.add("hidden");render();
+}
+function genShape(){
+ let cx=rand(10,14),cy=rand(10,14),rx=rand(6,10),ry=rand(5,9),mask=[];
+ for(let y=0;y<N;y++){mask[y]=[];for(let x=0;x<N;x++){
+   let dx=(x-cx)/rx,dy=(y-cy)/ry,noise=Math.sin(x*1.7+y*.9)*.05+Math.random()*.08;
+   mask[y][x]=(dx*dx+dy*dy)<(1+noise);
+ }}
+ return mask;
+}
+function genStone(i){
+ const field=pick(fields), mask=genShape(), grid=Array.from({length:N},()=>Array(N).fill("empty"));
+ let cells=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(mask[y][x]){grid[y][x]="empty";cells.push([x,y])}
+ let cx=rnd(8,16),cy=rnd(8,16),rich=Math.random();
+ let coreType=rich<field.king*8?"king":rich<field.glass*6?"glass":rich<field.ice*4?"ice":rich<.72?"waxy":"common";
+ let veins=rnd(1,3)+(coreType==="king"?1:0);
+ for(let v=0;v<veins;v++){
+   let ox=cx+rnd(-4,4),oy=cy+rnd(-4,4),len=rnd(7,16),ang=rand(0,Math.PI);
+   for(let t=-len;t<=len;t++){
+    let px=Math.round(ox+Math.cos(ang)*t),py=Math.round(oy+Math.sin(ang)*t);
+    for(let yy=py-2;yy<=py+2;yy++)for(let xx=px-2;xx<=px+2;xx++){
+      if(xx>=0&&yy>=0&&xx<N&&yy<N&&mask[yy][xx]){
+        let d=Math.hypot(xx-px,yy-py);
+        if(d<1.3)grid[yy][xx]=coreType;
+        else if(d<2.2 && grid[yy][xx]==="empty")grid[yy][xx]=coreType==="king"?"ice":coreType==="glass"?"ice":coreType==="ice"?"waxy":"common";
+      }
+    }
+   }
+ }
+ for(let [x,y] of cells) if(grid[y][x]==="empty"&&Math.random()<.2) grid[y][x]="common";
+ let crackChance=field.crack + (Math.random()*.18);
+ if(Math.random()<crackChance){
+   let ang=rand(0,Math.PI), sx=rnd(2,22), sy=rnd(2,22);
+   for(let t=-18;t<=18;t++){
+    let x=Math.round(sx+Math.cos(ang)*t),y=Math.round(sy+Math.sin(ang)*t);
+    for(let k=0;k<2;k++){
+      let xx=x+rnd(-1,1),yy=y+rnd(-1,1);
+      if(xx>=0&&yy>=0&&xx<N&&yy<N&&mask[yy][xx]) grid[yy][xx]="crack";
+    }
+   }
+ }
+ let cottonProb=field.name==="木那"?.12:.055, impProb=.035*field.risk;
+ for(let [x,y] of cells){
+   if(grid[y][x]!=="crack"&&Math.random()<cottonProb) grid[y][x]="cotton";
+   if(grid[y][x]!=="crack"&&Math.random()<impProb) grid[y][x]="impurity";
+ }
+ const raw=calcValue(grid,mask), price=Math.max(800, Math.round(raw.value*rand(.55,1.35)/100)*100);
+ let surf=makeSurface(grid,mask,field,raw);
+ return {id:i,code:String.fromCharCode(65+(i%26))+(i>=26?Math.floor(i/26):""),field,mask,grid,raw,price,surf,rot:0,
+  x:rnd(4,82),y:rnd(8,82),w:rnd(42,82),h:rnd(34,70),color:pick(["#554b3f","#3d3b34","#6b5a43","#2c2c2b","#746044"])}
+}
+function calcValue(grid,mask){
+ let base=0, jade=0, cracks=0, cotton=0, imp=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(mask[y][x]){
+  let t=grid[y][x];
+  if(["common","waxy","ice","glass","king"].includes(t)){base+=TYPES[t].v*180;jade++}
+  if(t==="crack")cracks++;
+  if(t==="cotton")cotton++;
+  if(t==="impurity")imp++;
+ }
+ let completeness=clamp(1-cracks/35,.35,1), transparency=clamp(1-cotton/70-imp/45,.45,1);
+ return {value:Math.round(base*completeness*transparency),base,completeness,transparency,jade,cracks,cotton,imp}
+}
+function makeSurface(grid,mask,field,raw){
+ let hasKing=false,high=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(mask[y][x]){
+   if(grid[y][x]==="king")hasKing=true;
+   if(["ice","glass","king"].includes(grid[y][x]))high++;
+ }
+ let traits=[];
+ if(hasKing||Math.random()<.22) traits.push("有松花");
+ if(high>25||Math.random()<.18) traits.push("有雾层");
+ if(raw.jade>80||Math.random()<.20) traits.push("有蟒带");
+ if(raw.cracks>8||Math.random()<.18) traits.push("表面见裂");
+ if(Math.random()<.22) traits.push("有小开窗");
+ if(raw.completeness>.82) traits.push("皮壳紧实");
+ if(raw.transparency<.7) traits.push("风化较重");
+ let weight=(raw.jade/12+rand(.8,4)).toFixed(1)+"kg";
+ return {weight,traits};
+}
+function render(){
+ renderStats(); renderGuide(); renderStall(); renderCandidates(); renderScanner(); renderLogs();
+}
+function renderStats(){
+ document.getElementById("stats").innerHTML=[
+  `当前局：${game?.round||0}`,`金币：${yuan(game?.gold||100000)}`,`剩余 X 射线：${game?.scans??4}`,`历史最高利润：${yuan(game?.bestProfit||0)}`
+ ].map(s=>`<span class="stat">${s}</span>`).join("");
+}
+function renderGuide(){
+ document.getElementById("guideRows").innerHTML=fields.map(f=>`<tr><td>${f.name}</td><td>${f.desc}</td><td>${Math.round(f.ice*100)}%/${Math.round(f.glass*100)}%/${(f.king*100).toFixed(1)}%</td><td>${Math.round(f.crack*100)}%</td></tr>`).join("");
+}
+function renderStall(){
+ const stall=document.getElementById("stall");
+ stall.innerHTML=game.stones.map(s=>`<div class="stone-dot ${game.selected.includes(s.id)?'sel':''}" onclick="pickStone(${s.id})" style="left:${s.x}%;top:${s.y}%;width:${s.w}px;height:${s.h}px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.14),transparent 22%),${s.color};transform:rotate(${rnd(-25,25)}deg);z-index:${s.id%9}">${game.selected.includes(s.id)?s.code:""}</div>`).join("");
+}
+function pickStone(id){
+ if(game.phase!=="pick")return;
+ if(game.selected.includes(id)){game.selected=game.selected.filter(x=>x!==id);render();return}
+ if(game.selected.length>=3)return;
+ game.selected.push(id);
+ if(game.selected.length===3){game.phase="scan";activeId=game.selected[0];}
+ render();
+}
+function renderCandidates(){
+ document.getElementById("phaseText").innerText=game.phase==="pick"?`请从摊位选择 3 块原石（已选 ${game.selected.length}/3）。`:`分析阶段：4 次 X 射线总次数共享。`;
+ const box=document.getElementById("candidates");
+ box.innerHTML=game.selected.map(id=>{
+  const s=game.stones.find(x=>x.id===id);
+  return `<div class="candidate">
+   <h3>原石 ${s.code}｜${s.field.name}｜售价 ${yuan(s.price)}</h3>
+   <div class="small">重量 ${s.surf.weight}｜${s.surf.traits.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+   <div class="buttons">
+    <button onclick="setActive(${s.id})">放上扫描台</button>
+    ${game.phase==="scan"?`<button class="red" onclick="buyThis(${s.id})">购买它</button>`:""}
+   </div>
+  </div>`
+ }).join("");
+}
+function setActive(id){activeId=id;startPt=null;endPt=null;renderScanner();}
+function renderScanner(){
+ document.getElementById("scanner").classList.toggle("hidden",game.phase!=="scan");
+ if(game.phase!=="scan")return;
+ const s=game.stones.find(x=>x.id===activeId)||game.stones.find(x=>x.id===game.selected[0]);
+ activeId=s.id; game.active=s;
+ document.getElementById("scanBtn").disabled=game.scans<=0||!startPt||!endPt;
+ drawScanCanvas();
+}
+function drawScanCanvas(reveal=false){
+ const canvas=document.getElementById("scanCanvas"),ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,CAN,CAN); ctx.save(); ctx.translate(CAN/2,CAN/2);ctx.rotate((game.active.rot||0)*Math.PI/2);ctx.translate(-CAN/2,-CAN/2);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  if(game.active.mask[y][x]){
+   ctx.fillStyle=reveal?TYPES[game.active.grid[y][x]].c:"rgba(150,150,145,.42)";
+   ctx.fillRect(18+x*CELL,18+y*CELL,CELL-1,CELL-1);
+  }
+ }
+ ctx.restore();
+ if(startPt&&endPt){ctx.strokeStyle="#f1cd74";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(startPt.x,startPt.y);ctx.lineTo(endPt.x,endPt.y);ctx.stroke();}
+}
+const canvasEvents=()=>{
+ const c=document.getElementById("scanCanvas");
+ function pos(e){const r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return {x:p.clientX-r.left,y:p.clientY-r.top}}
+ c.onmousedown=c.ontouchstart=e=>{if(game.phase!=="scan")return;dragging=true;startPt=pos(e);endPt=startPt;drawScanCanvas();e.preventDefault()}
+ c.onmousemove=c.ontouchmove=e=>{if(!dragging)return;endPt=pos(e);drawScanCanvas();e.preventDefault()}
+ c.onmouseup=c.ontouchend=e=>{dragging=false;document.getElementById("scanBtn").disabled=game.scans<=0||!startPt||!endPt}
+}
+function rotateActive(){game.active.rot=(game.active.rot+1)%4;startPt=null;endPt=null;renderScanner();}
+function useScan(){
+ if(game.scans<=0||!startPt||!endPt)return;
+ const samples=scanLine(game.active,startPt,endPt);game.scans--;
+ const dir=directionName(startPt,endPt);
+ game.logs.push({stone:game.active.code,dir,rot:game.active.rot,samples});
+ document.getElementById("lastScan").innerHTML=scanHTML(samples);
+ startPt=null;endPt=null;render();
+}
+function scanLine(stone,a,b){
+ let out=[], seen=[];
+ for(let i=0;i<38;i++){
+  let t=i/37, px=a.x+(b.x-a.x)*t, py=a.y+(b.y-a.y)*t;
+  let p=unrotatePoint(px,py,stone.rot);
+  let gx=Math.floor((p.x-18)/CELL), gy=Math.floor((p.y-18)/CELL);
+  if(gx>=0&&gy>=0&&gx<N&&gy<N&&stone.mask[gy][gx]){
+   let val=stone.grid[gy][gx];
+   let key=gx+","+gy;
+   if(!seen.includes(key)){out.push(val);seen.push(key)}
+  }
+ }
+ if(!out.length)out=["empty"];
+ return compress(out);
+}
+function unrotatePoint(x,y,rot){
+ let cx=CAN/2,cy=CAN/2,dx=x-cx,dy=y-cy;
+ for(let i=0;i<rot;i++){let ndx=dy, ndy=-dx; dx=ndx;dy=ndy;}
+ return {x:cx+dx,y:cy+dy}
+}
+function compress(arr){
+ let out=[];
+ for(let v of arr){if(out.length&&out[out.length-1].t===v)out[out.length-1].n++;else out.push({t:v,n:1})}
+ return out;
+}
+function scanHTML(samples){
+ return `<div class="scanbar">${samples.map(s=>`<span class="seg" title="${TYPES[s.t].name} ×${s.n}" style="background:${TYPES[s.t].c}"></span>`).join("")}</div>
+ <p class="small">${samples.map(s=>`${TYPES[s.t].name}×${s.n}`).join(" → ")}</p>`;
+}
+function directionName(a,b){let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>Math.abs(dy)*1.8)return "横向";if(Math.abs(dy)>Math.abs(dx)*1.8)return "纵向";return dx*dy>0?"斜向↘":"斜向↗"}
+function renderLogs(){
+ document.getElementById("scanLog").innerHTML=game.logs.length?game.logs.map((l,i)=>`<div class="scanitem"><b>扫描${i+1}</b>｜${l.stone}｜${l.dir}｜旋转${l.rot*90}°${scanHTML(l.samples)}</div>`).join(""):"<p class='small'>暂无扫描记录。</p>";
+}
+function buyThis(id){activeId=id;finalBuy();}
+function finalBuy(){
+ if(game.phase!=="scan")return;
+ const chosen=game.stones.find(x=>x.id===activeId); if(!chosen)return;
+ const candidates=game.selected.map(id=>game.stones.find(x=>x.id===id));
+ const best=candidates.reduce((a,b)=>(b.raw.value-b.price)>(a.raw.value-a.price)?b:a,candidates[0]);
+ const profit=chosen.raw.value-chosen.price; game.bestProfit=Math.max(game.bestProfit,profit); localStorage.bestProfit=game.bestProfit;
+ game.phase="done";game.revealed=true;drawScanCanvas(true);
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("resultText").innerHTML=`<p class="big">你购买了原石 ${chosen.code}，利润：<b style="color:#f1cd74">${yuan(profit)}</b>。</p>
+ <p class="small">本轮候选中利润最高的是原石 <b style="color:#f1cd74">${best.code}</b>，利润 ${yuan(best.raw.value-best.price)}。</p>
+ ${candidates.map(s=>resultCard(s,s.id===chosen.id,s.id===best.id)).join("")}`;
+ document.getElementById("result").scrollIntoView({behavior:"smooth"});
+ render();
+}
+function resultCard(s,chosen,best){
+ return `<div class="result-card ${best?'best':''}">
+  <h3>${s.code}｜${s.field.name} ${chosen?"｜你的选择":""} ${best?"｜利润最高":""}</h3>
+  <p>售价 ${yuan(s.price)}｜真实价值 ${yuan(s.raw.value)}｜利润 ${yuan(s.raw.value-s.price)}</p>
+  <p class="small">完整度 ${(s.raw.completeness*100).toFixed(0)}%｜透明度 ${(s.raw.transparency*100).toFixed(0)}%｜裂 ${s.raw.cracks}｜棉 ${s.raw.cotton}｜杂质 ${s.raw.imp}</p>
+  <div class="gridReveal">${gridHTML(s)}</div>
+ </div>`
+}
+function gridHTML(s){
+ let html="";
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let c=s.mask[y][x]?TYPES[s.grid[y][x]].c:"transparent";
+  html+=`<span class="cell" style="background:${c}"></span>`;
+ }
+ return html;
+}
+canvasEvents(); newGame();
+</script>
+<script src="/Static/js/jquery.js"></script><script src="/Static/js/Global.js"></script><script src="/Web/js/Global.js"></script><script src="/Web/js/SoruxGPT.js"></script></body>
+</html>
